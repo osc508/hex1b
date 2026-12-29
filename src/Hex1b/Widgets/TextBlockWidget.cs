@@ -45,6 +45,8 @@ namespace Hex1b.Widgets;
 /// <seealso cref="TextBoxWidget"/>
 public sealed record TextBlockWidget(string Text, TextOverflow Overflow = TextOverflow.Truncate) : Hex1bWidget
 {
+    internal bool IsStatus { get; init; }
+
     internal override Task<Hex1bNode> ReconcileAsync(Hex1bNode? existingNode, ReconcileContext context)
     {
         var node = existingNode as TextBlockNode ?? new TextBlockNode();
@@ -57,6 +59,7 @@ public sealed record TextBlockWidget(string Text, TextOverflow Overflow = TextOv
         
         node.Text = Text;
         node.Overflow = Overflow;
+        node.IsStatus = IsStatus;
         return Task.FromResult<Hex1bNode>(node);
     }
 

@@ -82,4 +82,13 @@ public static class SelectionPromptExtensions
         this SelectionPromptWidget<T> widget,
         Func<T, Task> handler)
         => widget with { SelectedHandler = handler };
+
+    /// <summary>
+    /// Names the prompt for screen readers, in terminals that support OSC 508. It isn't shown. Without it, they use the
+    /// text of <see cref="Prompt{T}"/>, which often is only a symbol.
+    /// </summary>
+    public static SelectionPromptWidget<T> Label<T>(
+        this SelectionPromptWidget<T> widget,
+        string label)
+        => widget with { LabelText = label };
 }

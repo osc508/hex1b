@@ -3,6 +3,7 @@ using System.Text;
 using System.Threading.Channels;
 using System.Globalization;
 using System.Diagnostics.CodeAnalysis;
+using Hex1b.Accessibility;
 using Hex1b.Input;
 using Hex1b.Tokens;
 
@@ -146,6 +147,23 @@ public sealed class Hex1bAppWorkloadAdapter : IHex1bAppTerminalWorkloadAdapter, 
                 }
             }
         }
+        return true;
+    }
+
+    /// <summary>
+    /// Whether a real terminal is on the other side, which can answer the app's own questions.
+    /// </summary>
+    internal bool IsOnTerminal => _presentationAdapter?.AnswersProtocolQueriesDirectly == true;
+
+    /// <summary>
+    /// Queues a message from the terminal for the app's OSC 508 client. Returns <see langword="false"/> for anything
+    /// that isn't one.
+    /// </summary>
+    internal bool ObserveAccessibilityReport(AnsiToken token)
+    {
+        if (!IsOnTerminal || AccessibilityReport.FromToken(token) is not { } report)
+            return false;
+        _inputChannel.Writer.TryWrite(report);
         return true;
     }
 

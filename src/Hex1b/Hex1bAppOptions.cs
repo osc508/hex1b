@@ -158,6 +158,13 @@ public class Hex1bAppOptions
     /// </remarks>
     public int FrameRateLimitMs { get; set; } = 16;
 
+    /// <summary>
+    /// Whether to describe the app to screen readers and other assistive technology with OSC 508, a draft escape
+    /// sequence protocol, in terminals that support it. Other terminals get one question at the start and nothing else.
+    /// Default is true.
+    /// </summary>
+    public bool EnableAccessibility { get; set; } = true;
+
     // Shared app clock for frame pacing, redraw deadlines, and animation advancement.
     internal TimeProvider FrameTimeProvider { get; set; } = TimeProvider.System;
 

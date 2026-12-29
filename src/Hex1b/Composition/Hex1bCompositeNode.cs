@@ -43,6 +43,12 @@ internal sealed class Hex1bCompositeNode : Hex1bNode
     /// </summary>
     public Hex1bNode? Child { get; set; }
 
+    /// <summary>
+    /// Returns the state object of type <typeparamref name="T"/> if the composite has created one.
+    /// </summary>
+    internal T? FindState<T>() where T : class
+        => _stateStore.TryGetValue(typeof(T), out var state) ? state as T : null;
+
     internal T GetState<T>(Func<T> factory) where T : class
     {
         if (_stateStore.TryGetValue(typeof(T), out var existing) && existing is T typed)

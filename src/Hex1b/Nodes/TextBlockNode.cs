@@ -47,6 +47,11 @@ public sealed class TextBlockNode : Hex1bNode
         }
     }
     
+    /// <summary>
+    /// Whether the text reports what the app is doing, so that screen readers announce it when it changes.
+    /// </summary>
+    internal bool IsStatus { get; set; }
+
     private TextOverflow _overflow = TextOverflow.Truncate;
     
     /// <summary>

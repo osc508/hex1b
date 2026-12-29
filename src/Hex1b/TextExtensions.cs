@@ -87,4 +87,18 @@ public static class TextExtensions
     /// </example>
     public static TextBlockWidget Ellipsis(this TextBlockWidget widget)
         => widget with { Overflow = TextOverflow.Ellipsis };
+
+    /// <summary>
+    /// Marks the text as a status, such as the result of the last command. In terminals that support OSC 508, screen
+    /// readers announce it whenever it changes. It looks the same.
+    /// </summary>
+    /// <param name="widget">The text widget to configure.</param>
+    /// <returns>A new <see cref="TextBlockWidget"/> that is a status.</returns>
+    /// <example>
+    /// <code>
+    /// v.Text($"{count} files copied").Status()
+    /// </code>
+    /// </example>
+    public static TextBlockWidget Status(this TextBlockWidget widget)
+        => widget with { IsStatus = true };
 }
