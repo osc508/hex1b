@@ -116,7 +116,7 @@ public sealed record SelectionPromptWidget<T>(IReadOnlyList<T> Items) : Hex1bWid
 
             filtered.Count == 0
                 ? v.Text("  " + EmptyMessage)
-                : v.List(filtered)
+                : (v.List(filtered) with { TakesInitialFocus = false })
                     .FocusedIndex(state.SelectedIndex)
                     .ItemKey(i => selector(i))
                     .OnFocusChanged(e =>
