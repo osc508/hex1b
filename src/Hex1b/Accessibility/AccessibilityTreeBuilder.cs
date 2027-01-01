@@ -59,7 +59,7 @@ internal sealed class AccessibilityTreeBuilder
         switch (node)
         {
             case RescueNode { HasError: true } rescue:
-                elements.Add(new Element(Role.Alert, Key(rescue)) { Value = Clean(TextIn(rescue)) });
+                elements.Add(new Element(Role.Alert, Key(rescue)) { Value = LabelText.OneLine(TextIn(rescue)) });
                 AddChildren(rescue, elements);
                 break;
             case TextBlockNode text:
@@ -98,7 +98,7 @@ internal sealed class AccessibilityTreeBuilder
                 {
                     var group = new Element(Role.Group, Focusable(node))
                     {
-                        Label = Clean(TextIn(node)),
+                        Label = LabelText.OneLine(TextIn(node)),
                         Bounds = Clip(node.Bounds)
                     };
                     var children = new List<Element>();
@@ -120,7 +120,7 @@ internal sealed class AccessibilityTreeBuilder
 
     private void AddText(Hex1bNode node, Role role, string text, List<Element> elements)
     {
-        text = Clean(text);
+        text = LabelText.OneLine(text);
         // A status stays in the tree while it's empty, so that its first text is a change to announce.
         if (text.Length > 0 || role == Role.Status)
             elements.Add(new Element(role, Key(node)) { Value = text, Bounds = Clip(node.Bounds) });
@@ -128,7 +128,7 @@ internal sealed class AccessibilityTreeBuilder
 
     private void AddBorder(BorderNode border, List<Element> elements)
     {
-        var title = Clean(border.Title ?? "");
+        var title = LabelText.OneLine(border.Title ?? "");
         if (title.Length == 0)
         {
             AddChildren(border, elements);
@@ -171,12 +171,10 @@ internal sealed class AccessibilityTreeBuilder
         var listbox = Listbox(last, list, prompt.ItemLabel, (index, _) => prompt.Choose(index));
         listbox.Label = prompt.Label;
         elements.Add(listbox);
-        combobox.Expanded = true;
-        combobox.Controls = [listbox.Key!];
         var current = listbox.Children.FirstOrDefault(option => option.Selected == true)?.Key;
-        combobox.ActiveDescendant = current;
-        if (textBox.IsFocused && prompt.MovedAt == textBox.State.Version)
-            _focusKey = current ?? _focusKey;
+        var focus = combobox.ConnectList(listbox, current, atItem: prompt.MovedAt == textBox.State.Version);
+        if (textBox.IsFocused)
+            _focusKey = focus;
     }
 
     private Element TextBox(TextBoxNode node, Role role)
@@ -212,7 +210,7 @@ internal sealed class AccessibilityTreeBuilder
             }
             options.Add(new Element(Role.Option, optionKey)
             {
-                Label = Clean(label(index)),
+                Label = LabelText.OneLine(label(index)),
                 Selected = list.MultiSelect ? list.IsChecked(index) : index == list.Current,
                 Pos = index + 1,
                 Size = list.Count,
@@ -240,7 +238,7 @@ internal sealed class AccessibilityTreeBuilder
         });
         return new Element(role, key)
         {
-            Label = Clean(label ?? ""),
+            Label = LabelText.OneLine(label ?? ""),
             Bounds = Clip(node.Bounds),
             Actions = click is null ? [ActionName.Focus] : [ActionName.Click, ActionName.Focus]
         };
@@ -267,17 +265,8 @@ internal sealed class AccessibilityTreeBuilder
 
     // Bounds have to be on the screen, and a scrolled node can be partly or completely off it.
     private Bounds? Clip(Rect rect)
-    {
-        var left = Math.Max(rect.X, _screen.X);
-        var top = Math.Max(rect.Y, _screen.Y);
-        var right = Math.Min(rect.X + rect.Width, _screen.Width);
-        var bottom = Math.Min(rect.Y + rect.Height, _screen.Height);
-        return right > left && bottom > top ? new Bounds(left, top, right - left, bottom - top) : null;
-    }
-
-    // Spaces that line things up on the screen mean nothing when they're read out.
-    private static string Clean(string text)
-        => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        => new Bounds(rect.X, rect.Y, rect.Width, rect.Height).Clip(
+            new Bounds(_screen.X, _screen.Y, _screen.Width, _screen.Height));
 
     internal static string TextIn(Hex1bNode node)
         => string.Concat(Texts(node));
