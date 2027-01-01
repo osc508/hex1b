@@ -1,3 +1,4 @@
+using Hex1b.Accessibility;
 using System.Collections.Specialized;
 using Hex1b.Input;
 using Hex1b.Layout;
@@ -11,7 +12,7 @@ namespace Hex1b.Nodes;
 /// Implements ILayoutProvider to clip scrollable content area.
 /// </summary>
 /// <typeparam name="TRow">The type of data for each row.</typeparam>
-public class TableNode<TRow> : Hex1bNode, ILayoutProvider, IDisposable
+public class TableNode<TRow> : Hex1bNode, ILayoutProvider, IDisposable, IAccessibleTable
 {
     // Scrollbar column constants
     // Scrollbar column overlays the table's right border
@@ -498,6 +499,57 @@ public class TableNode<TRow> : Hex1bNode, ILayoutProvider, IDisposable
         SelectionChangedCallback(row, !currentlySelected);
         MarkDirty();
     }
+
+    int IAccessibleTable.Count => GetEffectiveItemCount();
+
+    int IAccessibleTable.First => _scrollOffset;
+
+    int IAccessibleTable.Visible => _viewportRowCount;
+
+    int IAccessibleTable.MaxFirst => MaxScrollOffset;
+
+    bool IAccessibleTable.IsScrollable => IsScrollable;
+
+    bool IAccessibleTable.CanSelect => ShowSelectionColumn;
+
+    bool IAccessibleTable.CanActivate => RowActivatedHandler is not null;
+
+    Rect IAccessibleTable.HeaderBounds => _headerRowNode?.Bounds ?? default;
+
+    Rect IAccessibleTable.FooterBounds => _footerRowNode?.Bounds ?? default;
+
+    IReadOnlyList<string> IAccessibleTable.Header => CellTexts(_headerCells);
+
+    IReadOnlyList<string> IAccessibleTable.Footer => CellTexts(_footerCells);
+
+    IReadOnlyList<string>? IAccessibleTable.Row(int index)
+        => _rowCells?.ElementAtOrDefault(index - DataOffset) is { } cells ? CellTexts(cells) : null;
+
+    bool IAccessibleTable.IsFocused(int index)
+        => _rowStates?.ElementAtOrDefault(index - DataOffset)?.IsFocused ?? FocusedKey is int focused && focused == index;
+
+    bool IAccessibleTable.IsSelected(int index) => IsRowSelectedForRender(index);
+
+    Rect IAccessibleTable.RowBounds(int index)
+    {
+        var headerHeight = _headerRowNode is not null ? 2 : 0; // Header row + separator
+        var rowHeight = RenderMode == TableRenderMode.Full ? 2 : 1;
+        return new Rect(
+            Bounds.X, Bounds.Y + 1 + headerHeight + (index - _scrollOffset) * rowHeight, _contentViewport.Width, 1);
+    }
+
+    Task IAccessibleTable.FocusRowAsync(int index) => SetFocusedRowIndexAsync(index);
+
+    Task IAccessibleTable.ActivateAsync(InputBindingActionContext context) => ActivateFocusedRow(context);
+
+    Task IAccessibleTable.ToggleAsync(InputBindingActionContext context) => ToggleSelection(context);
+
+    void IAccessibleTable.ScrollTo(int first) => SetScrollOffset(first);
+
+    private int DataOffset => _dataSource is not null && _cachedRange.HasValue ? _cachedRange.Value.Start : 0;
+
+    private static IReadOnlyList<string> CellTexts(IReadOnlyList<TableCell>? cells)
+        => cells?.Select(cell => cell.Text ?? "").ToList() ?? [];
 
     /// <summary>
     /// Activates the currently focused row by invoking the RowActivatedHandler.

@@ -1203,6 +1203,8 @@ public sealed partial class Hex1bTerminal : IDisposable, IAsyncDisposable
             ct.ThrowIfCancellationRequested();
             if (framed && workload is Hex1bAppWorkloadAdapter appAdapter && appAdapter.ObserveKeyboardReport(token, queryEpoch))
                 continue;
+            if (workload is Hex1bAppWorkloadAdapter accessibleApp && accessibleApp.ObserveAccessibilityReport(token))
+                continue;
             
             // Check for bracketed paste start/end markers
             if (token is SpecialKeyToken { KeyCode: 200 })

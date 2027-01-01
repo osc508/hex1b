@@ -224,13 +224,13 @@ public sealed record DatePickerWidget : Hex1bWidget
         var grid = new GridWidget(cells, columnDefs, rowDefs);
 
         // Navigation arrows flanking the grid
-        var prevIcon = new IconWidget("◀")
+        var prevIcon = new IconWidget("◀") { Label = "Previous years" }
             .OnClick(_ =>
             {
                 node.PageYearsBackward();
                 return Task.CompletedTask;
             });
-        var nextIcon = new IconWidget("▶")
+        var nextIcon = new IconWidget("▶") { Label = "Next years" }
             .OnClick(_ =>
             {
                 node.PageYearsForward();

@@ -53,6 +53,12 @@ public record ListWidget<T>(IReadOnlyList<T>? Items) : Hex1bWidget
     public int InitialFocusedIndex { get; init; } = 0;
 
     /// <summary>
+    /// Whether the list takes the focus when it's first created. Off for a list that another widget controls, which can
+    /// come and go while the user is typing there.
+    /// </summary>
+    internal bool TakesInitialFocus { get; init; } = true;
+
+    /// <summary>
     /// Legacy alias for <see cref="InitialFocusedIndex"/>. Kept source-compatible
     /// with pre-multi-select code that used <c>InitialSelectedIndex</c>; both
     /// names target the same backing field.
@@ -174,7 +180,7 @@ public record ListWidget<T>(IReadOnlyList<T>? Items) : Hex1bWidget
         await ReconcileItemNodesAsync(node, context).ConfigureAwait(false);
         await ReconcileEmptyChildAsync(node, context).ConfigureAwait(false);
 
-        if (context.IsNew)
+        if (context.IsNew && TakesInitialFocus)
         {
             node.IsFocused = true;
         }

@@ -129,7 +129,7 @@ public sealed class SplitButtonNode : Hex1bNode
         return PrimaryAction?.Invoke(ctx) ?? Task.CompletedTask;
     }
 
-    private Task OpenDropdown(InputBindingActionContext ctx)
+    internal Task OpenDropdown(InputBindingActionContext ctx)
     {
         if (IsDropdownOpen || SecondaryActions.Count == 0)
         {

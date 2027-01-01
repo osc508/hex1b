@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using Hex1b.Composition;
 using Hex1b.Data;
 using Hex1b.Events;
+using Hex1b.Accessibility;
 using Hex1b.Input;
 using Hex1b.Layout;
 using Hex1b.Nodes;
@@ -32,7 +33,7 @@ namespace Hex1b;
 /// </list>
 /// </summary>
 /// <typeparam name="T">The item type of the list.</typeparam>
-public class ListNode<T> : Hex1bNode, ILayoutProvider
+public class ListNode<T> : Hex1bNode, ILayoutProvider, IAccessibleList
 {
     /// <summary>
     /// The source widget that was reconciled into this node.
@@ -676,7 +677,11 @@ public class ListNode<T> : Hex1bNode, ILayoutProvider
     {
         var localY = ctx.MouseY - Bounds.Y;
         var itemIndex = (localY / Math.Max(1, _itemHeight)) + _scrollOffset;
+        await SelectAndActivateAsync(itemIndex, ctx);
+    }
 
+    private async Task SelectAndActivateAsync(int itemIndex, InputBindingActionContext ctx)
+    {
         if (itemIndex >= 0 && itemIndex < EffectiveItemCount)
         {
             var previousIndex = FocusedIndex;
@@ -817,6 +822,45 @@ public class ListNode<T> : Hex1bNode, ILayoutProvider
         var count = EffectiveItemCount;
         if (count == 0 || index < 0 || index >= count) return;
         FocusedIndex = index;
+    }
+
+    // -------------------- Accessibility --------------------
+
+    int IAccessibleList.Count => EffectiveItemCount;
+
+    int IAccessibleList.First => _scrollOffset;
+
+    int IAccessibleList.Visible => VisibleItemCount;
+
+    int IAccessibleList.Current => _focusedIndex;
+
+    bool IAccessibleList.MultiSelect => IsMultiSelectEnabled;
+
+    bool IAccessibleList.IsChecked(int index) => IsIndexSelected(index);
+
+    string IAccessibleList.Label(int index)
+    {
+        var offset = index - ItemNodesWindowStart;
+        if (offset >= 0 && offset < ItemNodes.Count)
+            return AccessibilityTreeBuilder.TextIn(ItemNodes[offset]);
+        return TryGetEffectiveItem(index, out var item) ? item?.ToString() ?? "" : "";
+    }
+
+    string IAccessibleList.Key(int index)
+        => ItemKeySelector is not null && TryGetEffectiveItem(index, out var item)
+            ? ItemKeySelector(item).ToString() ?? ""
+            : FormattableString.Invariant($"{index}");
+
+    Rect IAccessibleList.RowBounds(int index)
+    {
+        var rowHeight = Math.Max(1, _itemHeight);
+        return new Rect(Bounds.X, Bounds.Y + (index - _scrollOffset) * rowHeight, Bounds.Width, rowHeight);
+    }
+
+    Task IAccessibleList.ChooseAsync(int index, InputBindingActionContext context)
+    {
+        context.Focus(this);
+        return SelectAndActivateAsync(index, context);
     }
 
     // -------------------- Multi-select actions --------------------

@@ -80,7 +80,7 @@ public sealed class CheckboxNode : Hex1bNode
         bindings.Mouse(MouseButton.Left).Triggers(CheckboxWidget.ToggleActionId, HandleClick, "Toggle checkbox");
     }
 
-    private async Task Toggle(InputBindingActionContext ctx)
+    internal async Task Toggle(InputBindingActionContext ctx)
     {
         // Toggle: Checked -> Unchecked, anything else -> Checked. We mutate the
         // existing State instance's Value so a parent that lifted the state via

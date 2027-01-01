@@ -5,6 +5,7 @@ using System.Threading.Channels;
 using Hex1b.Animation;
 using Hex1b.Diagnostics;
 using Hex1b.Flow;
+using Hex1b.Accessibility;
 using Hex1b.Input;
 using Hex1b.Layout;
 using Hex1b.Nodes;
@@ -47,6 +48,8 @@ public class Hex1bApp : IDisposable, IAsyncDisposable, IDiagnosticTreeProvider
     private readonly Func<RootContext, Task<Hex1bWidget>> _rootComponent;
     private readonly Func<Hex1bTheme>? _themeProvider;
     private readonly IHex1bAppTerminalWorkloadAdapter _adapter;
+    private readonly bool _enableAccessibility;
+    private AccessibilityPublisher? _accessibility;
     private readonly Hex1bRenderContext _context;
     private readonly RootContext _rootContext = new();
     private readonly SemaphoreSlim _outputGate = new(1, 1);
@@ -303,6 +306,8 @@ public class Hex1bApp : IDisposable, IAsyncDisposable, IDiagnosticTreeProvider
         // Default CTRL-C binding option
         _enableDefaultCtrlCExit = options.EnableDefaultCtrlCExit;
         
+        _enableAccessibility = options.EnableAccessibility;
+
         // Input coalescing options
         _enableInputCoalescing = options.EnableInputCoalescing;
         _inputCoalescingInitialDelayMs = options.InputCoalescingInitialDelayMs;
@@ -578,6 +583,12 @@ public class Hex1bApp : IDisposable, IAsyncDisposable, IDiagnosticTreeProvider
         {
             _outputGate.Release();
         }
+        if (_enableAccessibility && _adapter is Hex1bAppWorkloadAdapter { IsOnTerminal: true })
+        {
+            _accessibility = new AccessibilityPublisher(AppDomain.CurrentDomain.FriendlyName);
+            _accessibility.Start();
+            await WriteAccessibilityAsync(cancellationToken).ConfigureAwait(false);
+        }
         var runFaulted = true;
         try
         {
@@ -756,6 +767,7 @@ public class Hex1bApp : IDisposable, IAsyncDisposable, IDiagnosticTreeProvider
                     {
                     }
                 }
+                await StopAccessibilityAsync().ConfigureAwait(false);
                 // Always exit alternate buffer, even on error
                 await _outputGate.WaitAsync().ConfigureAwait(false);
                 try
@@ -835,6 +847,17 @@ public class Hex1bApp : IDisposable, IAsyncDisposable, IDiagnosticTreeProvider
         {
             // Terminal capability events are logged but capabilities are now
             // provided via TerminalCapabilities at startup rather than runtime detection
+            case AccessibilityReport report:
+                if (_accessibility is not null)
+                {
+                    await _accessibility.ReceiveAsync(report, () => new InputBindingActionContext(
+                        _focusRing, RequestStop, cancellationToken, copyToClipboard: CopyToClipboard,
+                        invalidate: Invalidate, windowManagerRegistry: _windowManagerRegistry,
+                        programStatus: ProgramStatus));
+                    await WriteAccessibilityAsync(cancellationToken);
+                }
+                break;
+
             case Hex1bTerminalEvent:
                 // No action needed - capabilities come from workload adapter
                 break;
@@ -1239,8 +1262,67 @@ public class Hex1bApp : IDisposable, IAsyncDisposable, IDiagnosticTreeProvider
                 _outputGate.Release();
             }
         }
+
+        // The tree describes the frame that was just drawn. Only a change is sent.
+        if (_accessibility is { Wanted: true } accessibility)
+        {
+            accessibility.Publish(_rootNode, _focusRing.FocusedNode, frameWidth, frameHeight);
+            await WriteAccessibilityAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
-    
+
+    /// <summary>
+    /// Writes what the OSC 508 client has to say, between frames.
+    /// </summary>
+    private async Task WriteAccessibilityAsync(CancellationToken cancellationToken)
+    {
+        var output = _accessibility?.TakeOutput();
+        if (string.IsNullOrEmpty(output))
+            return;
+        await _outputGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            _adapter.Write(output);
+            _adapter.Flush();
+        }
+        finally
+        {
+            _outputGate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Takes the accessibility tree down, and waits briefly for the terminal to confirm it, so that none of its
+    /// messages end up as input in the shell.
+    /// </summary>
+    private async Task StopAccessibilityAsync()
+    {
+        if (_accessibility is not { } accessibility)
+            return;
+        accessibility.Stop();
+        await WriteAccessibilityAsync(CancellationToken.None).ConfigureAwait(false);
+        using var limit = new CancellationTokenSource(AccessibilityStopTimeout);
+        try
+        {
+            while (!accessibility.Drained && await _adapter.InputEvents.WaitToReadAsync(limit.Token).ConfigureAwait(false))
+            {
+                while (_adapter.InputEvents.TryRead(out var inputEvent))
+                {
+                    if (inputEvent is AccessibilityReport report)
+                        await accessibility.ReceiveAsync(report, () => new InputBindingActionContext(_focusRing))
+                            .ConfigureAwait(false);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ChannelClosedException)
+        {
+            // The terminal didn't answer in time, or its input ended.
+        }
+        _accessibility = null;
+    }
+
+    private static readonly TimeSpan AccessibilityStopTimeout = TimeSpan.FromMilliseconds(250);
+
     /// <summary>
     /// Renders the frame using Surface-based rendering with efficient diffing.
     /// </summary>
@@ -2527,6 +2609,7 @@ public class Hex1bApp : IDisposable, IAsyncDisposable, IDiagnosticTreeProvider
         
         node.WidthHint = widget.WidthHint ?? widget.DefaultWidthHint;
         node.HeightHint = widget.HeightHint ?? widget.DefaultHeightHint;
+        node.AccessibleName = widget.AccessibleName;
         
         context.ScheduleRedraw(node, widget.GetEffectiveRedrawDelay());
 

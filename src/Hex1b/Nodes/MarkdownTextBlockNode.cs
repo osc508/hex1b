@@ -81,6 +81,11 @@ internal sealed class MarkdownTextBlockNode : Hex1bNode
     /// </summary>
     public string? AnchorId { get; set; }
 
+    /// <summary>
+    /// The level of the heading that this block is, from 1, or null if it isn't one.
+    /// </summary>
+    public int? HeadingLevel { get; set; }
+
     private bool _isFocused;
 
     /// <summary>

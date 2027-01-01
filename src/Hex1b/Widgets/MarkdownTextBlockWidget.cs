@@ -57,6 +57,11 @@ internal sealed record MarkdownTextBlockWidget(
     /// </summary>
     internal string? AnchorId { get; init; }
 
+    /// <summary>
+    /// The level of the heading that this block is, from 1, or null if it isn't one.
+    /// </summary>
+    internal int? HeadingLevel { get; init; }
+
     internal override Task<Hex1bNode> ReconcileAsync(Hex1bNode? existingNode, ReconcileContext context)
     {
         var node = existingNode as MarkdownTextBlockNode ?? new MarkdownTextBlockNode();
@@ -81,6 +86,7 @@ internal sealed record MarkdownTextBlockWidget(
         node.HangingIndent = HangingIndent;
         node.ContinuationPrefix = ContinuationPrefix;
         node.AnchorId = AnchorId;
+        node.HeadingLevel = HeadingLevel;
 
         // Create/update link region nodes during reconciliation
         // so they exist for the FocusRing before MeasureCore runs

@@ -1,3 +1,4 @@
+using Hex1b.Accessibility;
 using Hex1b.Charts;
 using Hex1b.Layout;
 using Hex1b.Surfaces;
@@ -9,7 +10,7 @@ namespace Hex1b.Nodes;
 /// <summary>
 /// Node that renders a scatter plot using braille characters for sub-cell dot plotting.
 /// </summary>
-public class ScatterChartNode<T> : Hex1bNode
+public class ScatterChartNode<T> : Hex1bNode, IAccessibleChart
 {
     public IReadOnlyList<T>? Data { get; set; }
     public Func<T, double>? XSelector { get; set; }
@@ -23,6 +24,18 @@ public class ScatterChartNode<T> : Hex1bNode
     public double? YMax { get; set; }
     public Func<double, string>? XFormatter { get; set; }
     public Func<double, string>? YFormatter { get; set; }
+
+    string? IAccessibleChart.Title => Title;
+
+    IEnumerable<string> IAccessibleChart.Describe()
+    {
+        foreach (var series in ResolveSeries())
+        foreach (var point in series.Points)
+        {
+            var at = $"{ChartText.Format(point.X, XFormatter)}, {ChartText.Format(point.Y, YFormatter)}";
+            yield return series.Name.Length == 0 ? at : $"{series.Name}: {at}";
+        }
+    }
 
     protected override Size MeasureCore(Constraints constraints)
     {

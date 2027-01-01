@@ -487,7 +487,22 @@ public sealed class AccordionNode : Hex1bNode, ILayoutProvider
         }
     }
 
-    private async Task ToggleSectionAsync(int index)
+    internal string GetSectionTitle(int index) => _sections[index].Title;
+
+    internal int FocusedSectionIndex
+    {
+        get => _focusedSectionIndex;
+        set
+        {
+            if (_focusedSectionIndex == value) return;
+            _focusedSectionIndex = value;
+            MarkDirty();
+        }
+    }
+
+    internal Rect GetHeaderBounds(int index) => index < _headerBounds.Count ? _headerBounds[index] : default;
+
+    internal async Task ToggleSectionAsync(int index)
     {
         if (index < 0 || index >= _expandedStates.Count)
             return;

@@ -35,6 +35,7 @@ public sealed record SelectionPromptWidget<T>(IReadOnlyList<T> Items) : Hex1bWid
     internal Func<T, Task>? SelectedHandler { get; init; }
     internal int MaxVisibleItemsValue { get; init; } = 8;
     internal string PromptText { get; init; } = "Filter:";
+    internal string? LabelText { get; init; }
     internal string EmptyMessage { get; init; } = "No matches.";
 
     protected override Hex1bWidget Build(CompositionContext ctx)
@@ -74,6 +75,15 @@ public sealed record SelectionPromptWidget<T>(IReadOnlyList<T> Items) : Hex1bWid
         }
 
         var selectedHandler = SelectedHandler;
+        state.Label = LabelText ?? PromptText.Trim().TrimEnd(':');
+        state.ItemLabel = index => index < filtered.Count ? selector(filtered[index]) : string.Empty;
+        state.Choose = async index =>
+        {
+            if (index >= filtered.Count) return;
+            state.SelectedIndex = index;
+            if (selectedHandler is not null)
+                await selectedHandler(filtered[index]).ConfigureAwait(false);
+        };
         var listHeight = Math.Max(1, Math.Min(MaxVisibleItemsValue, Math.Max(1, filtered.Count)));
 
         return ctx.VStack(v =>
@@ -92,15 +102,17 @@ public sealed record SelectionPromptWidget<T>(IReadOnlyList<T> Items) : Hex1bWid
                 })
                 .InputBindings(b =>
                 {
-                    b.Key(Hex1bKey.UpArrow).Action(_ =>
+                    b.Key(Hex1bKey.UpArrow).Action(context =>
                     {
                         if (filtered.Count == 0) return;
+                        state.MovedAt = (context.FocusedNode as TextBoxNode)?.State.Version;
                         state.SelectedIndex = (state.SelectedIndex - 1 + filtered.Count) % filtered.Count;
                     }, "Previous match");
 
-                    b.Key(Hex1bKey.DownArrow).Action(_ =>
+                    b.Key(Hex1bKey.DownArrow).Action(context =>
                     {
                         if (filtered.Count == 0) return;
+                        state.MovedAt = (context.FocusedNode as TextBoxNode)?.State.Version;
                         state.SelectedIndex = (state.SelectedIndex + 1) % filtered.Count;
                     }, "Next match");
 
@@ -116,7 +128,7 @@ public sealed record SelectionPromptWidget<T>(IReadOnlyList<T> Items) : Hex1bWid
 
             filtered.Count == 0
                 ? v.Text("  " + EmptyMessage)
-                : v.List(filtered)
+                : (v.List(filtered) with { TakesInitialFocus = false })
                     .FocusedIndex(state.SelectedIndex)
                     .ItemKey(i => selector(i))
                     .OnFocusChanged(e =>

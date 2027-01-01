@@ -1,3 +1,4 @@
+using Hex1b.Accessibility;
 using Hex1b.Charts;
 using Hex1b.Layout;
 using Hex1b.Surfaces;
@@ -10,7 +11,7 @@ namespace Hex1b.Nodes;
 /// Render node for <see cref="LegendWidget{T}"/>.
 /// Renders a standalone legend with colored swatches and labels.
 /// </summary>
-public sealed class LegendNode<T> : Hex1bNode
+public sealed class LegendNode<T> : Hex1bNode, IAccessibleChart
 {
     private const string SwatchChar = "■"; // U+25A0 Black Square
 
@@ -23,6 +24,14 @@ public sealed class LegendNode<T> : Hex1bNode
     public bool ShowPercentages { get; set; }
     public bool IsHorizontal { get; set; }
     public Func<double, string>? ValueFormatter { get; set; }
+
+    string? IAccessibleChart.Title => null;
+
+    IEnumerable<string> IAccessibleChart.Describe()
+    {
+        foreach (var item in ResolveItems())
+            yield return Osc508.LabelText.OneLine(item.Label + FormatSuffix(item));
+    }
 
     /// <inheritdoc />
     protected override Size MeasureCore(Constraints constraints)

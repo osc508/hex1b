@@ -406,6 +406,13 @@ public sealed class TabBarNode : Hex1bNode
         bindings.Mouse(MouseButton.Left).Triggers(TabBarWidget.Click, HandleMouseClick, "Select tab or scroll");
     }
 
+    /// <summary>
+    /// Gets where a tab is on the screen, or an empty rectangle if it's scrolled out of the tab row.
+    /// </summary>
+    internal Rect GetTabBounds(int index)
+        => _tabHitRegions.Where(region => region.TabIndex == index)
+            .Select(region => new Rect(region.X, _tabRowY, region.Width, 1)).FirstOrDefault();
+
     private async Task HandleMouseClick(InputBindingActionContext ctx)
     {
         var mouseX = ctx.MouseX;

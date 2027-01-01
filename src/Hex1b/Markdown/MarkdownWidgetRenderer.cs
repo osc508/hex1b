@@ -158,7 +158,8 @@ internal static class MarkdownWidgetRenderer
             FocusableLinks = focusableChildren,
             LinkActivatedHandler = linkActivatedHandler,
             SourceWidget = sourceWidget,
-            AnchorId = GenerateSlug(heading.Text)
+            AnchorId = GenerateSlug(heading.Text),
+            HeadingLevel = heading.Level
         };
     }
 

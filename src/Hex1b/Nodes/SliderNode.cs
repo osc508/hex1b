@@ -95,7 +95,7 @@ public sealed class SliderNode : Hex1bNode
     /// <summary>
     /// Gets the effective step size for small increments.
     /// </summary>
-    private double EffectiveStep => Step ?? (Maximum - Minimum) / 100.0;
+    internal double EffectiveStep => Step ?? (Maximum - Minimum) / 100.0;
 
     /// <summary>
     /// Gets the large step size for PageUp/PageDown.
@@ -238,7 +238,7 @@ public sealed class SliderNode : Hex1bNode
         await SetValueAsync(newValue, ctx);
     }
 
-    private async Task SetValueAsync(double newValue, InputBindingActionContext ctx)
+    internal async Task SetValueAsync(double newValue, InputBindingActionContext ctx)
     {
         var clampedValue = Math.Clamp(newValue, Minimum, Maximum);
 

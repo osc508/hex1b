@@ -127,6 +127,10 @@ public sealed class TreeNode : Hex1bNode
         bindings.Mouse(MouseButton.ScrollDown).Triggers(TreeWidget.MoveDownActionId, MoveFocusDown, "Scroll down");
     }
 
+    internal int FocusedIndex => _focusedIndex;
+    internal int FirstVisibleIndex => _scrollOffset;
+    internal int VisibleCount => _viewportHeight;
+
     private Task MoveFocusUp(InputBindingActionContext ctx)
     {
         if (FlattenedItems.Count == 0) return Task.CompletedTask;

@@ -1,3 +1,4 @@
+using Hex1b.Accessibility;
 using Hex1b.Charts;
 using Hex1b.Layout;
 using Hex1b.Surfaces;
@@ -9,7 +10,7 @@ namespace Hex1b.Nodes;
 /// <summary>
 /// Node that renders a time series chart using braille characters for line drawing.
 /// </summary>
-public class TimeSeriesChartNode<T> : Hex1bNode
+public class TimeSeriesChartNode<T> : Hex1bNode, IAccessibleChart
 {
     public IReadOnlyList<T>? Data { get; set; }
     public Func<T, string>? LabelSelector { get; set; }
@@ -23,6 +24,18 @@ public class TimeSeriesChartNode<T> : Hex1bNode
     public double? Minimum { get; set; }
     public double? Maximum { get; set; }
     public Func<double, string>? ValueFormatter { get; set; }
+
+    string? IAccessibleChart.Title => Title;
+
+    IEnumerable<string> IAccessibleChart.Describe()
+    {
+        var series = ResolveSeries();
+        var labels = ResolveLabels();
+        var names = series.Select(s => s.Name).ToList();
+        for (var i = 0; i < (Data?.Count ?? 0) && series.Count > 0; i++)
+            yield return ChartText.Describe(
+                labels.ElementAtOrDefault(i) ?? "", names, series.Select(s => s.Values[i]).ToList(), ValueFormatter);
+    }
 
     protected override Size MeasureCore(Constraints constraints)
     {
