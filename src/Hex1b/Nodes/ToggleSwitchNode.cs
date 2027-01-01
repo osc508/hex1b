@@ -139,6 +139,20 @@ public sealed class ToggleSwitchNode : Hex1bNode
         }
     }
 
+    /// <summary>
+    /// Selects an option as the user does, and fires the event if that changes the selection.
+    /// </summary>
+    internal async Task SelectAsync(int index, InputBindingActionContext ctx)
+    {
+        if (index < 0 || index >= Options.Count || index == SelectedIndex) return;
+        SelectedIndex = index;
+        MarkDirty();
+        if (SelectionChangedAction != null)
+        {
+            await SelectionChangedAction(ctx);
+        }
+    }
+
     private async Task MovePreviousWithEvent(InputBindingActionContext ctx)
     {
         MovePrevious();

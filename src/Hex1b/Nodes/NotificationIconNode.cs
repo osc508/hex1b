@@ -55,7 +55,7 @@ public sealed class NotificationIconNode : Hex1bNode
     /// <summary>
     /// Finds the nearest notification host in the parent chain.
     /// </summary>
-    private INotificationHost? FindNotificationHost()
+    internal INotificationHost? FindNotificationHost()
     {
         Hex1bNode? current = Parent;
         while (current != null)
@@ -76,7 +76,7 @@ public sealed class NotificationIconNode : Hex1bNode
         bindings.Mouse(MouseButton.Left).Triggers(NotificationIconWidget.TogglePanelAction, TogglePanel, "Toggle notifications");
     }
 
-    private Task TogglePanel(InputBindingActionContext ctx)
+    internal Task TogglePanel(InputBindingActionContext ctx)
     {
         var host = FindNotificationHost();
         if (host != null)

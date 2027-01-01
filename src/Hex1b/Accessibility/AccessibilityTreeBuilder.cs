@@ -15,7 +15,7 @@ namespace Hex1b.Accessibility;
 /// Nodes that only arrange others, such as stacks, are left out and their children take their place. So are nodes that
 /// this class doesn't know, unless they have the focus, which always needs an element to be on.
 /// </remarks>
-internal sealed class AccessibilityTreeBuilder
+internal sealed partial class AccessibilityTreeBuilder
 {
     private const string RootKey = "root";
 
@@ -56,6 +56,14 @@ internal sealed class AccessibilityTreeBuilder
 
     private void Add(Hex1bNode node, List<Element> elements)
     {
+        var first = elements.Count;
+        AddNode(node, elements);
+        if (node.AccessibleName is { } name && elements.Count > first)
+            elements[first].Label = LabelText.OneLine(name);
+    }
+
+    private void AddNode(Hex1bNode node, List<Element> elements)
+    {
         switch (node)
         {
             case RescueNode { HasError: true } rescue:
@@ -94,6 +102,8 @@ internal sealed class AccessibilityTreeBuilder
                 elements.Add(element);
                 break;
             default:
+                if (AddWidget(node, elements))
+                    break;
                 if (ReferenceEquals(node, _focused))
                 {
                     var group = new Element(Role.Group, Focusable(node))
@@ -272,5 +282,10 @@ internal sealed class AccessibilityTreeBuilder
         => string.Concat(Texts(node));
 
     private static IEnumerable<string> Texts(Hex1bNode node)
-        => node is TextBlockNode text ? [text.Text] : node.GetChildren().SelectMany(Texts);
+        => node switch
+        {
+            TextBlockNode text => [text.Text],
+            MarkdownTextBlockNode block => [PlainText(block)],
+            _ => node.GetChildren().SelectMany(Texts)
+        };
 }

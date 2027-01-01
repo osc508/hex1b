@@ -52,6 +52,11 @@ public abstract class Hex1bNode
     public string? MetricName { get; internal set; }
 
     /// <summary>
+    /// What screen readers call this node, or null to use the text that it shows.
+    /// </summary>
+    public string? AccessibleName { get; internal set; }
+
+    /// <summary>
     /// The child index of this node within its parent, used for auto-generated metric names.
     /// </summary>
     internal int MetricChildIndex { get; set; }

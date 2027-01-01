@@ -29,6 +29,11 @@ public sealed record IconWidget(string Icon) : Hex1bWidget
     /// <summary>
     /// Click handler for when the icon is clicked.
     /// </summary>
+    /// <summary>
+    /// What the icon does or means, in words. Screen readers say it instead of the icon.
+    /// </summary>
+    public string? Label { get; init; }
+
     internal Func<IconClickedEventArgs, Task>? ClickHandler { get; init; }
     
     /// <summary>

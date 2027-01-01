@@ -1,3 +1,4 @@
+using Hex1b.Accessibility;
 using Hex1b.Charts;
 using Hex1b.Layout;
 using Hex1b.Surfaces;
@@ -10,7 +11,7 @@ namespace Hex1b.Nodes;
 /// Render node for <see cref="BreakdownChartWidget{T}"/>.
 /// Renders a proportional segmented bar.
 /// </summary>
-public sealed class BreakdownChartNode<T> : Hex1bNode
+public sealed class BreakdownChartNode<T> : Hex1bNode, IAccessibleChart
 {
     private Size _measuredSize;
 
@@ -18,6 +19,19 @@ public sealed class BreakdownChartNode<T> : Hex1bNode
     public Func<T, string>? LabelSelector { get; set; }
     public Func<T, double>? ValueSelector { get; set; }
     public string? Title { get; set; }
+
+    string? IAccessibleChart.Title => Title;
+
+    IEnumerable<string> IAccessibleChart.Describe()
+    {
+        if (Data is null || LabelSelector is null || ValueSelector is null) yield break;
+        var total = Data.Sum(item => Math.Max(0, ValueSelector(item)));
+        foreach (var item in Data)
+        {
+            if (ValueSelector(item) is var value and > 0)
+                yield return ChartText.DescribePart(LabelSelector(item), value, total);
+        }
+    }
 
     /// <inheritdoc />
     protected override Size MeasureCore(Constraints constraints)

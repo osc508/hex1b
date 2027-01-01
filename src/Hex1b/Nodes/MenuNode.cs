@@ -335,7 +335,7 @@ public sealed class MenuNode : Hex1bNode, ILayoutProvider
         return Task.CompletedTask;
     }
     
-    private Task OpenMenu(InputBindingActionContext ctx)
+    internal Task OpenMenu(InputBindingActionContext ctx)
     {
         if (IsOpen) return Task.CompletedTask;
         

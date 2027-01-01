@@ -2609,6 +2609,7 @@ public class Hex1bApp : IDisposable, IAsyncDisposable, IDiagnosticTreeProvider
         
         node.WidthHint = widget.WidthHint ?? widget.DefaultWidthHint;
         node.HeightHint = widget.HeightHint ?? widget.DefaultHeightHint;
+        node.AccessibleName = widget.AccessibleName;
         
         context.ScheduleRedraw(node, widget.GetEffectiveRedrawDelay());
 

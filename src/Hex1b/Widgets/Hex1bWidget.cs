@@ -66,6 +66,12 @@ public abstract record Hex1bWidget
     public SizeHint? HeightHint { get; init; }
 
     /// <summary>
+    /// What screen readers call this widget, such as "Volume" for a slider. Set it on widgets that don't show their
+    /// own name, and use the words that the screen shows next to them if there are any.
+    /// </summary>
+    public string? AccessibleName { get; init; }
+
+    /// <summary>
     /// Per-widget default for <see cref="WidthHint"/> when the user hasn't
     /// explicitly set one. Returning a non-null value lets a widget opt into
     /// "expand to fill" or any other sizing behavior without forcing every

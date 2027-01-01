@@ -255,7 +255,7 @@ public sealed class ScrollbarNode : Hex1bNode
         SetOffset(Math.Clamp(Offset + direction * pageSize, 0, MaxOffset));
     }
 
-    private void SetOffset(int newOffset)
+    internal void SetOffset(int newOffset)
     {
         if (newOffset != Offset)
         {

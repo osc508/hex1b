@@ -1,3 +1,4 @@
+using Hex1b.Accessibility;
 using Hex1b.Charts;
 using Hex1b.Layout;
 using Hex1b.Surfaces;
@@ -9,7 +10,7 @@ namespace Hex1b.Nodes;
 /// <summary>
 /// Render node for <see cref="ColumnChartWidget{T}"/>. Renders vertical columns via the Surface API.
 /// </summary>
-public sealed class ColumnChartNode<T> : Hex1bNode
+public sealed class ColumnChartNode<T> : Hex1bNode, IAccessibleChart
 {
     private Size _measuredSize;
 
@@ -26,6 +27,15 @@ public sealed class ColumnChartNode<T> : Hex1bNode
     public bool ShowGridLines { get; set; }
     public string? Title { get; set; }
     public Func<double, string>? ValueFormatter { get; set; }
+
+    string? IAccessibleChart.Title => Title;
+
+    IEnumerable<string> IAccessibleChart.Describe()
+    {
+        var data = ResolveData();
+        foreach (var category in data.Categories)
+            yield return ChartText.Describe(category.Label, data.SeriesNames, category.Values, ValueFormatter);
+    }
 
     /// <inheritdoc />
     protected override Size MeasureCore(Constraints constraints)

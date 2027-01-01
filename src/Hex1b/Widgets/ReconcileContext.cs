@@ -306,6 +306,7 @@ public sealed class ReconcileContext
         node.CachePredicate = widget.CachePredicate;
         node.WidthHint = widget.WidthHint;
         node.HeightHint = widget.HeightHint;
+        node.AccessibleName = widget.AccessibleName;
         
         // Set metric name from widget (for per-node metrics)
         var newMetricName = widget.MetricName;

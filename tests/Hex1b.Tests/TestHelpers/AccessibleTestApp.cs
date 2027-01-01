@@ -85,13 +85,24 @@ internal sealed partial class AccessibleTestApp : IHex1bTerminalPresentationAdap
         return int.Parse(update[start..end], CultureInfo.InvariantCulture);
     }
 
-    // Each update of these small trees fits in one sequence.
-    private List<string> Updates() => UpdateSequence().Matches(Output)
-        .Select(match => match.Groups[1].Value)
-        .Select(data => Encoding.UTF8.GetString(Convert.FromBase64String(data.PadRight((data.Length + 3) / 4 * 4, '='))))
-        .ToList();
+    // A long update comes in chunks, and all of them but the last say m=1.
+    private List<string> Updates()
+    {
+        var updates = new List<string>();
+        var data = new StringBuilder();
+        foreach (Match match in UpdateSequence().Matches(Output))
+        {
+            data.Append(match.Groups[2].Value);
+            if (match.Groups[1].Value.Split(':').Contains("m=1"))
+                continue;
+            updates.Add(Encoding.UTF8.GetString(
+                Convert.FromBase64String(data.ToString().PadRight((data.Length + 3) / 4 * 4, '='))));
+            data.Clear();
+        }
+        return updates;
+    }
 
-    [GeneratedRegex(@"\x1b\]508;t=update[^;]*;([^\x1b\x07]*)")]
+    [GeneratedRegex(@"\x1b\]508;(t=update[^;]*);([^\x1b\x07]*)")]
     private static partial Regex UpdateSequence();
 
     [GeneratedRegex(@"\x1b\[\?2508\$p|\x1b\[c|\x1b\[\?2508h")]
